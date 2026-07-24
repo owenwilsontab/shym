@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Shym</title>
+<style>
+  :root{
+    --bg:#000;
+    --tile:#101013;
+    --tile-press:#17171b;
+    --line:rgba(255,255,255,.08);
+    --text:#F5F5F7;
+    --dim:#8E8E93;
+    --faint:#48484D;
+    --kcal:#FF9F0A;
+    --wt:#66D4CF;
+    --run:#30D158;
+    --swim:#0A84FF;
+    --lift:#BF5AF2;
+    --free:#FFD60A;
+    --danger:#FF453A;
+    --radius:26px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Inter,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+    user-select:none;-webkit-user-select:none;
+  }
+  #app{height:100dvh;display:flex;flex-direction:column;position:relative;overflow:hidden;
+    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);}
+
+  /* ---------- HOME ---------- */
+  .home{display:flex;flex-direction:column;height:100%;padding:20px 18px calc(18px + env(safe-area-inset-bottom));}
+  .brand{display:flex;align-items:baseline;justify-content:space-between;padding:8px 6px 20px;}
+  .brand h1{font-size:28px;font-weight:800;letter-spacing:.14em;}
+  .brand h1 span{color:var(--faint)}
+  .brand .date{font-size:14px;color:var(--dim);font-weight:500;}
+  .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr;gap:14px;min-height:0;}
+  .tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;}
+  .tile.wide .big{font-size:clamp(24px,7vw,34px);}
+  .tile.wide .sub{text-align:right;flex:1;}
+  .tile{
+    background:var(--tile);border:1px solid var(--line);border-radius:var(--radius);
+    padding:20px 18px;display:flex;flex-direction:column;justify-content:space-between;
+    cursor:pointer;transition:transform .12s ease,background .12s ease;text-align:left;color:var(--text);
+  }
+  .tile:active{transform:scale(.965);background:var(--tile-press);}
+  .tile .top{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--dim);text-transform:uppercase;}
+  .dot{width:8px;height:8px;border-radius:50%;}
+  .tile .big{font-size:clamp(30px,9vw,44px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1;}
+  .tile .big small{font-size:.42em;font-weight:600;color:var(--dim);letter-spacing:0;margin-left:2px;}
+  .tile .sub{font-size:13px;color:var(--dim);font-weight:500;min-height:16px;}
+  .bar{height:4px;border-radius:2px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:10px;}
+  .bar i{display:block;height:100%;border-radius:2px;background:var(--kcal);width:0;transition:width .5s ease;}
+  .foot{display:flex;gap:6px;justify-content:center;padding-top:12px;}
+  .foot button{background:none;border:none;color:var(--faint);font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;padding:6px 12px;}
+  .foot button:active{color:var(--text);}
+  .creatine{width:100%;background:#0a0a0c;border:1px solid var(--line);border-radius:16px;
+    padding:18px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    cursor:pointer;font-family:inherit;transition:transform .1s ease;}
+  .creatine:active{transform:scale(.98);}
+  .creatine .lab{font-size:13px;color:var(--dim);font-weight:600;text-align:left;line-height:1.3;}
+  .creatine .word{font-size:clamp(22px,7vw,30px);font-weight:900;letter-spacing:.16em;color:var(--danger);text-align:right;}
+  .creatine.done .word{color:var(--run);letter-spacing:.08em;}
+
+  /* ---------- PANELS ---------- */
+  .panel{
+    position:absolute;inset:0;background:var(--bg);z-index:5;
+    transform:translateX(100%);transition:transform .32s cubic-bezier(.32,.72,.28,1);
+    display:flex;flex-direction:column;
+    padding:calc(14px + env(safe-area-inset-top)) 18px calc(16px + env(safe-area-inset-bottom));
+    overflow:hidden;
+  }
+  .panel.open{transform:translateX(0);}
+  .phead{display:flex;align-items:center;gap:4px;padding:2px 0 14px;}
+  .back{background:none;border:none;color:var(--text);font-size:17px;font-weight:600;display:flex;align-items:center;gap:2px;cursor:pointer;padding:6px 10px 6px 0;}
+  .back svg{width:12px;height:20px;}
+  .phead h2{font-size:20px;font-weight:700;letter-spacing:.02em;flex:1;text-align:center;margin-right:44px;}
+  .scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:18px;padding-bottom:8px;}
+
+  .hero{padding:6px 4px 0;}
+  .hero .num{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.05;}
+  .hero .num small{font-size:20px;font-weight:600;color:var(--dim);}
+  .hero .cap{font-size:14px;color:var(--dim);font-weight:500;margin-top:4px;}
+  .hero .cap b{font-weight:600;}
+  .pos{color:var(--run)} .neg{color:var(--danger)}
+
+  .card{background:var(--tile);border:1px solid var(--line);border-radius:20px;padding:16px;}
+  .card h3{font-size:13px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--dim);margin-bottom:12px;}
+
+  .field{display:flex;flex-direction:column;gap:10px;}
+  .row{display:flex;gap:10px;}
+  input[type=number],input[type=text]{
+    flex:1;min-width:0;background:#0a0a0c;border:1px solid var(--line);border-radius:14px;
+    color:var(--text);font-size:22px;font-weight:600;padding:14px 16px;outline:none;
+    font-variant-numeric:tabular-nums;font-family:inherit;
+  }
+  input::placeholder{color:var(--faint);font-weight:500;}
+  input:focus{border-color:rgba(255,255,255,.25);}
+  input[type=text]{font-size:16px;font-weight:500;}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;}
+  .chip{background:#0a0a0c;border:1px solid var(--line);border-radius:999px;color:var(--dim);
+    font-size:14px;font-weight:600;padding:8px 14px;cursor:pointer;font-family:inherit;}
+  .chip:active{background:var(--tile-press);color:var(--text);}
+  .add{
+    border:none;border-radius:16px;font-size:17px;font-weight:700;padding:16px;cursor:pointer;
+    color:#000;font-family:inherit;letter-spacing:.02em;transition:transform .1s ease,opacity .1s ease;
+  }
+  .add:active{transform:scale(.98);}
+  .add:disabled{opacity:.35;}
+  .add.kcal{background:var(--kcal)} .add.wt{background:var(--wt)} .add.run{background:var(--run)} .add.swim{background:var(--swim)} .add.lift{background:var(--lift)} .add.free{background:var(--free)}
+
+  .seg{display:flex;background:#0a0a0c;border:1px solid var(--line);border-radius:12px;padding:3px;}
+  .seg button{flex:1;border:none;background:none;color:var(--dim);font-size:14px;font-weight:600;padding:8px;border-radius:9px;cursor:pointer;font-family:inherit;}
+  .seg button.on{background:#2c2c30;color:var(--text);}
+
+  .chart{width:100%;height:120px;display:block;}
+  .chart text{font-family:inherit;font-size:10px;fill:var(--faint);font-weight:600;}
+
+  .list{display:flex;flex-direction:column;}
+  .item{display:flex;align-items:center;gap:12px;padding:13px 2px;border-bottom:1px solid var(--line);}
+  .item:last-child{border-bottom:none;}
+  .item .main{flex:1;min-width:0;}
+  .item .t1{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .item .t2{font-size:13px;color:var(--dim);margin-top:2px;}
+  .item .val{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .del{background:none;border:none;color:var(--faint);font-size:20px;line-height:1;padding:6px 4px 6px 10px;cursor:pointer;font-family:inherit;}
+  .del:active{color:var(--danger);}
+  .empty{color:var(--faint);font-size:14px;font-weight:500;text-align:center;padding:20px 0;}
+
+  .goalrow{display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  .goalrow label{font-size:15px;font-weight:500;color:var(--dim);}
+  .goalrow input{max-width:120px;font-size:17px;padding:10px 14px;text-align:right;}
+
+  #loading{position:absolute;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;
+    color:var(--faint);font-size:14px;font-weight:600;letter-spacing:.18em;transition:opacity .3s;}
+  @media (prefers-reduced-motion:reduce){
+    .panel{transition:none}.tile{transition:none}.bar i{transition:none}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="loading">SHYM</div>
+
+  <!-- HOME -->
+  <div class="home">
+    <div class="brand">
+      <h1>SH<span>YM</span></h1>
+      <div class="date" id="homeDate"></div>
+    </div>
+    <div class="grid">
+      <button class="tile" onclick="openPanel('kcal')">
+        <div class="top"><span class="dot" style="background:var(--kcal)"></span>Calories</div>
+        <div>
+          <div class="big" id="hKcal">0<small>kcal</small></div>
+          <div class="bar"><i id="hKcalBar"></i></div>
+        </div>
+        <div class="sub" id="hKcalSub">today</div>
+      </button>
+      <button class="tile" onclick="openPanel('wt')">
+        <div class="top"><span class="dot" style="background:var(--wt)"></span>Weight</div>
+        <div class="big" id="hWt">—</div>
+        <div class="sub" id="hWtSub">tap to log</div>
+      </button>
+      <button class="tile" onclick="openPanel('run')">
+        <div class="top"><span class="dot" style="background:var(--run)"></span>Run</div>
+        <div class="big" id="hRun">0<small>km</small></div>
+        <div class="sub" id="hRunSub">this week</div>
+      </button>
+      <button class="tile" onclick="openPanel('swim')">
+        <div class="top"><span class="dot" style="background:var(--swim)"></span>Swim</div>
+        <div class="big" id="hSwim">0<small>m</small></div>
+        <div class="sub" id="hSwimSub">this week</div>
+      </button>
+      <button class="tile" onclick="openPanel('lift')">
+        <div class="top"><span class="dot" style="background:var(--lift)"></span>Lift</div>
+        <div class="big" id="hLift">Push</div>
+        <div class="sub" id="hLiftSub">up next</div>
+      </button>
+      <button class="tile" onclick="openPanel('free')">
+        <div class="top"><span class="dot" style="background:var(--free)"></span>Streak</div>
+        <div class="big" id="hFree">—</div>
+        <div class="sub" id="hFreeSub">tap to start</div>
+      </button>
+    </div>
+    <div class="foot">
+      <button onclick="exportData()">Export backup</button>
+      <button onclick="document.getElementById('importFile').click()">Import backup</button>
+      <input type="file" id="importFile" accept=".json,application/json" style="display:none" onchange="importData(event)">
+    </div>
+  </div>
+
+  <!-- CALORIES -->
+  <div class="panel" id="p-kcal">
+    <div class="phead">
+      <button class="back" onclick="closePanel('kcal')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Calories</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="kcalToday">0<small> kcal</small></div>
+        <div class="cap" id="kcalRemain"></div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <div class="row">
+            <input type="number" id="kcalIn" inputmode="numeric" placeholder="kcal" min="1">
+            <input type="text" id="kcalName" placeholder="What was it? (optional)">
+          </div>
+          <div class="chips">
+            <button class="chip" onclick="bump(100)">+100</button>
+            <button class="chip" onclick="bump(250)">+250</button>
+            <button class="chip" onclick="bump(500)">+500</button>
+          </div>
+          <button class="add kcal" onclick="addKcal()">Add calories</button>
+        </div>
+      </div>
+      <div class="card"><h3>Last 7 days</h3><svg class="chart" id="kcalChart"></svg></div>
+      <div class="card"><h3>Today</h3><div class="list" id="kcalList"></div></div>
+      <div class="card">
+        <div class="goalrow">
+          <label>Daily goal</label>
+          <input type="number" id="kcalGoal" inputmode="numeric" onchange="setGoal(this.value)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WEIGHT -->
+  <div class="panel" id="p-wt">
+    <div class="phead">
+      <button class="back" onclick="closePanel('wt')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Weight</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="wtNow">—</div>
+        <div class="cap" id="wtDelta"></div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <div class="row">
+            <input type="number" id="wtIn" inputmode="decimal" step="0.1" placeholder="Weight">
+            <div class="seg" style="max-width:130px;flex:1">
+              <button id="segLb" onclick="setWtUnit('lb')">lb</button>
+              <button id="segKg" onclick="setWtUnit('kg')">kg</button>
+            </div>
+          </div>
+          <button class="add wt" onclick="addWt()">Log weight</button>
+        </div>
+      </div>
+      <div class="card"><h3>Trend</h3><svg class="chart" id="wtChart"></svg></div>
+      <div class="card"><h3>History</h3><div class="list" id="wtList"></div></div>
+    </div>
+  </div>
+
+  <!-- RUN -->
+  <div class="panel" id="p-run">
+    <div class="phead">
+      <button class="back" onclick="closePanel('run')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Run</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="runWeek">0<small> km</small></div>
+        <div class="cap">this week</div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <div class="row">
+            <input type="number" id="runDist" inputmode="decimal" step="0.01" placeholder="Distance">
+            <div class="seg" style="max-width:130px;flex:1">
+              <button id="segKm" onclick="setRunUnit('km')">km</button>
+              <button id="segMi" onclick="setRunUnit('mi')">mi</button>
+            </div>
+          </div>
+          <input type="number" id="runMins" inputmode="decimal" step="0.1" placeholder="Time (minutes)">
+          <button class="add run" onclick="addRun()">Log run</button>
+        </div>
+      </div>
+      <div class="card"><h3>Runs</h3><div class="list" id="runList"></div></div>
+    </div>
+  </div>
+
+  <!-- SWIM -->
+  <div class="panel" id="p-swim">
+    <div class="phead">
+      <button class="back" onclick="closePanel('swim')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Swim</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="swimWeek">0<small> m</small></div>
+        <div class="cap">this week</div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <input type="number" id="swimDist" inputmode="numeric" placeholder="Distance (meters)">
+          <input type="number" id="swimMins" inputmode="decimal" step="0.1" placeholder="Time (minutes)">
+          <button class="add swim" onclick="addSwim()">Log swim</button>
+        </div>
+      </div>
+      <div class="card"><h3>Swims</h3><div class="list" id="swimList"></div></div>
+    </div>
+  </div>
+
+  <!-- LIFT -->
+  <div class="panel" id="p-lift">
+    <div class="phead">
+      <button class="back" onclick="closePanel('lift')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Lift</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="liftDayBig" style="color:var(--lift);font-size:44px">Push day</div>
+        <div class="cap" id="liftCap"></div>
+      </div>
+      <div class="card">
+        <div class="seg">
+          <button id="segPush" onclick="setLiftDay('push')">Push</button>
+          <button id="segPull" onclick="setLiftDay('pull')">Pull</button>
+          <button id="segLegs" onclick="setLiftDay('legs')">Legs</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="field">
+          <input type="text" id="exName" list="exNames" placeholder="Exercise (e.g. Bench press)" oninput="liftHint()">
+          <datalist id="exNames"></datalist>
+          <div class="row">
+            <input type="number" id="setW" inputmode="decimal" step="0.5" placeholder="Weight">
+            <div class="seg" style="max-width:110px;flex:1">
+              <button id="segLLb" onclick="setLiftUnit('lb')">lb</button>
+              <button id="segLKg" onclick="setLiftUnit('kg')">kg</button>
+            </div>
+            <input type="number" id="setR" inputmode="numeric" placeholder="Reps" style="max-width:96px">
+          </div>
+          <div id="liftLast" style="font-size:13px;color:var(--dim);font-weight:500;min-height:16px;"></div>
+          <button class="add lift" onclick="addSet()">Add set</button>
+        </div>
+      </div>
+      <div class="card"><h3>Today</h3><div class="list" id="liftToday"></div></div>
+      <div class="card"><h3>Past sessions</h3><div class="list" id="liftHist"></div></div>
+    </div>
+  </div>
+
+  <!-- STREAK -->
+  <div class="panel" id="p-free">
+    <div class="phead">
+      <button class="back" onclick="closePanel('free')"><svg viewBox="0 0 12 20"><path d="M10 2L3 10l7 8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Shym</button>
+      <h2>Streak</h2>
+    </div>
+    <div class="scroll">
+      <div class="hero">
+        <div class="num" id="freeDays" style="color:var(--free)">—</div>
+        <div class="cap" id="freeCap">start your counter below</div>
+      </div>
+      <button class="creatine" id="creatineBtn" onclick="toggleCreatine()">
+        <span class="lab" id="creatineLab">Daily reminder<br>tap when taken</span>
+        <span class="word" id="creatineWord">CREATINE</span>
+      </button>
+      <div class="card">
+        <div class="goalrow">
+          <label>Staying free from</label>
+          <input type="text" id="freeName" style="max-width:150px;text-align:right" onchange="setFreeName(this.value)">
+        </div>
+      </div>
+      <div class="card" id="freeStartCard">
+        <div class="field">
+          <input type="number" id="freeBack" inputmode="numeric" placeholder="Days already free (optional)">
+          <button class="add free" onclick="startFree()">Start counting</button>
+        </div>
+      </div>
+      <div class="card" id="freeActiveCard" style="display:none">
+        <div class="field">
+          <button class="add free" onclick="beatCraving()">I beat a craving</button>
+          <div id="freeCravings" style="font-size:14px;color:var(--dim);font-weight:500;text-align:center"></div>
+        </div>
+      </div>
+      <div class="card" id="freeMileCard" style="display:none">
+        <h3>Next milestone</h3>
+        <div id="freeMile" style="font-size:16px;font-weight:600"></div>
+        <div class="bar" style="margin-top:12px"><i id="freeMileBar" style="background:var(--free)"></i></div>
+      </div>
+      <div class="foot" id="freeResetRow" style="display:none;padding-top:2px">
+        <button onclick="resetFree()">Reset streak</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------- state & storage ---------------- */
+const KEY = 'shym-data-v1';
+let S = {
+  goal: 2000,
+  wtUnit: 'lb',
+  runUnit: 'km',
+  kcal: [],   // {t, v, name}
+  wt: [],     // {t, v}  (stored in current unit at time of entry, with u)
+  runs: [],   // {t, d, m, u}
+  swims: [],  // {t, d, m}
+  liftUnit: 'lb',
+  lifts: [],  // {t, day, ex:[{n, sets:[{w,r,u}]}]}
+  streak: { name:'Nicotine', start:null, best:0, cravings:[] },
+  creatine: null  // dayKey string of last day taken
+};
+
+// Uses Claude artifact storage when available; falls back to the phone's own
+// localStorage when the file is hosted standalone (e.g. GitHub Pages).
+function hasClaudeStorage(){ try{ return !!window.storage; }catch(e){ return false; } }
+async function storeGet(k){
+  if(hasClaudeStorage()){ const r = await window.storage.get(k); return r && r.value; }
+  try{ return localStorage.getItem(k); }catch(e){ return null; }
+}
+async function storeSet(k,v){
+  if(hasClaudeStorage()){ await window.storage.set(k,v); return; }
+  try{ localStorage.setItem(k,v); }catch(e){}
+}
+async function load(){
+  try{
+    const v = await storeGet(KEY);
+    if(v) S = Object.assign(S, JSON.parse(v));
+  }catch(e){ /* first run — nothing saved yet */ }
+  renderAll();
+  const l = document.getElementById('loading');
+  l.style.opacity = 0; setTimeout(()=>l.remove(), 320);
+}
+let saveTimer;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{ await storeSet(KEY, JSON.stringify(S)); }
+    catch(e){ console.error('save failed', e); }
+  }, 250);
+}
+
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const dayKey = t => new Date(t).toDateString();
+const today = () => new Date().toDateString();
+function startOfWeek(){
+  const d = new Date(); const dow = (d.getDay()+6)%7; // Monday start
+  d.setHours(0,0,0,0); d.setDate(d.getDate()-dow); return d.getTime();
+}
+const fmt1 = n => (Math.round(n*10)/10).toLocaleString();
+function timeStr(t){ return new Date(t).toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); }
+function dateStr(t){ return new Date(t).toLocaleDateString([], {month:'short', day:'numeric'}); }
+function paceStr(minPerUnit){
+  if(!isFinite(minPerUnit) || minPerUnit<=0) return '';
+  const m = Math.floor(minPerUnit), s = Math.round((minPerUnit-m)*60);
+  return m + ':' + String(s===60?0:s).padStart(2,'0');
+}
+function esc(s){ const d=document.createElement('div'); d.textContent=s; return d.innerHTML; }
+
+/* ---------------- panels ---------------- */
+function openPanel(id){ $('p-'+id).classList.add('open'); }
+function closePanel(id){ $('p-'+id).classList.remove('open'); document.activeElement && document.activeElement.blur(); }
+
+/* ---------------- calories ---------------- */
+function bump(n){
+  const el = $('kcalIn');
+  el.value = (parseInt(el.value)||0) + n;
+}
+function addKcal(){
+  const v = parseInt($('kcalIn').value);
+  if(!v || v<=0) return;
+  S.kcal.push({t: Date.now(), v, name: $('kcalName').value.trim()});
+  $('kcalIn').value=''; $('kcalName').value='';
+  save(); renderKcal(); renderHome();
+}
+function delKcal(t){ S.kcal = S.kcal.filter(e=>e.t!==t); save(); renderKcal(); renderHome(); }
+function setGoal(v){ const g=parseInt(v); if(g>0){ S.goal=g; save(); renderKcal(); renderHome(); } }
+
+function kcalOn(dk){ return S.kcal.filter(e=>dayKey(e.t)===dk).reduce((a,e)=>a+e.v,0); }
+
+function renderKcal(){
+  const tot = kcalOn(today());
+  $('kcalToday').innerHTML = tot.toLocaleString() + '<small> kcal</small>';
+  const rem = S.goal - tot;
+  $('kcalRemain').innerHTML = rem >= 0
+    ? '<b>'+rem.toLocaleString()+'</b> left of '+S.goal.toLocaleString()
+    : '<b class="neg">'+Math.abs(rem).toLocaleString()+'</b> over your '+S.goal.toLocaleString()+' goal';
+  $('kcalGoal').value = S.goal;
+
+  // today's list
+  const list = S.kcal.filter(e=>dayKey(e.t)===today()).sort((a,b)=>b.t-a.t);
+  $('kcalList').innerHTML = list.length ? list.map(e=>`
+    <div class="item">
+      <div class="main"><div class="t1">${esc(e.name)||'Entry'}</div><div class="t2">${timeStr(e.t)}</div></div>
+      <div class="val" style="color:var(--kcal)">${e.v.toLocaleString()}</div>
+      <button class="del" onclick="delKcal(${e.t})">&times;</button>
+    </div>`).join('') : '<div class="empty">Nothing logged yet today</div>';
+
+  // 7-day bars
+  const days=[]; for(let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(d); }
+  const vals = days.map(d=>kcalOn(d.toDateString()));
+  const max = Math.max(...vals, S.goal, 1);
+  const W=320,H=120,bw=W/7;
+  let svg='';
+  const gy = H-18-(S.goal/max)*(H-30);
+  svg += `<line x1="0" y1="${gy}" x2="${W}" y2="${gy}" stroke="rgba(255,255,255,.15)" stroke-dasharray="3 4"/>`;
+  vals.forEach((v,i)=>{
+    const h = v/max*(H-30);
+    const x = i*bw+bw*0.22, w = bw*0.56, y = H-18-h;
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${Math.max(h,2)}" rx="4" fill="${v>0?'var(--kcal)':'rgba(255,255,255,.07)'}"/>`;
+    svg += `<text x="${i*bw+bw/2}" y="${H-4}" text-anchor="middle">${'MTWTFSS'.charAt((days[i].getDay()+6)%7)}</text>`;
+  });
+  $('kcalChart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  $('kcalChart').innerHTML = svg;
+}
+
+/* ---------------- weight ---------------- */
+function setWtUnit(u){ S.wtUnit=u; save(); renderWt(); renderHome(); }
+function toUnit(e){ // convert stored entry to current display unit
+  if(e.u===S.wtUnit) return e.v;
+  return e.u==='kg' ? e.v*2.20462 : e.v/2.20462;
+}
+function addWt(){
+  const v = parseFloat($('wtIn').value);
+  if(!v || v<=0) return;
+  S.wt.push({t:Date.now(), v, u:S.wtUnit});
+  $('wtIn').value='';
+  save(); renderWt(); renderHome();
+}
+function delWt(t){ S.wt = S.wt.filter(e=>e.t!==t); save(); renderWt(); renderHome(); }
+
+function renderWt(){
+  $('segLb').className = S.wtUnit==='lb'?'on':'';
+  $('segKg').className = S.wtUnit==='kg'?'on':'';
+  const list = [...S.wt].sort((a,b)=>b.t-a.t);
+  if(list.length){
+    const cur = toUnit(list[0]);
+    $('wtNow').innerHTML = fmt1(cur)+'<small> '+S.wtUnit+'</small>';
+    if(list.length>1){
+      const prev = toUnit(list[1]);
+      const d = cur-prev;
+      $('wtDelta').innerHTML = '<b class="'+(d<=0?'pos':'neg')+'">'+(d>0?'+':'')+fmt1(d)+' '+S.wtUnit+'</b> since last entry';
+    } else $('wtDelta').textContent='first entry logged';
+  } else { $('wtNow').textContent='—'; $('wtDelta').textContent='log your first weigh-in'; }
+
+  $('wtList').innerHTML = list.length ? list.slice(0,30).map(e=>`
+    <div class="item">
+      <div class="main"><div class="t1">${dateStr(e.t)}</div><div class="t2">${timeStr(e.t)}</div></div>
+      <div class="val" style="color:var(--wt)">${fmt1(toUnit(e))} ${S.wtUnit}</div>
+      <button class="del" onclick="delWt(${e.t})">&times;</button>
+    </div>`).join('') : '<div class="empty">No weigh-ins yet</div>';
+
+  // line chart, last 30 entries chronological
+  const pts = [...S.wt].sort((a,b)=>a.t-b.t).slice(-30).map(e=>toUnit(e));
+  const W=320,H=120;
+  $('wtChart').setAttribute('viewBox',`0 0 ${W} ${H}`);
+  if(pts.length<2){ $('wtChart').innerHTML='<text x="160" y="64" text-anchor="middle">Log two weigh-ins to see your trend</text>'; return; }
+  const mn=Math.min(...pts), mx=Math.max(...pts), rng=(mx-mn)||1;
+  const xy = pts.map((v,i)=>[(i/(pts.length-1))*(W-16)+8, H-16-((v-mn)/rng)*(H-32)]);
+  const path = xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  $('wtChart').innerHTML =
+    `<path d="${path}" fill="none" stroke="var(--wt)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`+
+    `<circle cx="${xy[xy.length-1][0]}" cy="${xy[xy.length-1][1]}" r="4" fill="var(--wt)"/>`+
+    `<text x="8" y="${H-4}">${fmt1(mn)}</text><text x="${W-8}" y="12" text-anchor="end">${fmt1(mx)}</text>`;
+}
+
+/* ---------------- run ---------------- */
+function setRunUnit(u){ S.runUnit=u; save(); renderRun(); renderHome(); }
+function runDistIn(e){ // entry distance in current unit
+  if(e.u===S.runUnit) return e.d;
+  return e.u==='km' ? e.d/1.60934 : e.d*1.60934;
+}
+function addRun(){
+  const d = parseFloat($('runDist').value);
+  const m = parseFloat($('runMins').value);
+  if(!d || d<=0) return;
+  S.runs.push({t:Date.now(), d, m:(m>0?m:null), u:S.runUnit});
+  $('runDist').value=''; $('runMins').value='';
+  save(); renderRun(); renderHome();
+}
+function delRun(t){ S.runs = S.runs.filter(e=>e.t!==t); save(); renderRun(); renderHome(); }
+
+function renderRun(){
+  $('segKm').className = S.runUnit==='km'?'on':'';
+  $('segMi').className = S.runUnit==='mi'?'on':'';
+  const wk = startOfWeek();
+  const wkDist = S.runs.filter(e=>e.t>=wk).reduce((a,e)=>a+runDistIn(e),0);
+  $('runWeek').innerHTML = fmt1(wkDist)+'<small> '+S.runUnit+'</small>';
+
+  const list = [...S.runs].sort((a,b)=>b.t-a.t).slice(0,50);
+  $('runList').innerHTML = list.length ? list.map(e=>{
+    const dist = runDistIn(e);
+    const pace = e.m ? paceStr(e.m/dist)+' /'+S.runUnit : '';
+    return `<div class="item">
+      <div class="main"><div class="t1">${fmt1(dist)} ${S.runUnit}</div>
+      <div class="t2">${dateStr(e.t)}${e.m?' · '+fmt1(e.m)+' min · '+pace:''}</div></div>
+      <button class="del" onclick="delRun(${e.t})">&times;</button>
+    </div>`;}).join('') : '<div class="empty">No runs logged yet</div>';
+}
+
+/* ---------------- swim ---------------- */
+function addSwim(){
+  const d = parseInt($('swimDist').value);
+  const m = parseFloat($('swimMins').value);
+  if(!d || d<=0) return;
+  S.swims.push({t:Date.now(), d, m:(m>0?m:null)});
+  $('swimDist').value=''; $('swimMins').value='';
+  save(); renderSwim(); renderHome();
+}
+function delSwim(t){ S.swims = S.swims.filter(e=>e.t!==t); save(); renderSwim(); renderHome(); }
+
+function renderSwim(){
+  const wk = startOfWeek();
+  const wkDist = S.swims.filter(e=>e.t>=wk).reduce((a,e)=>a+e.d,0);
+  $('swimWeek').innerHTML = wkDist.toLocaleString()+'<small> m</small>';
+
+  const list = [...S.swims].sort((a,b)=>b.t-a.t).slice(0,50);
+  $('swimList').innerHTML = list.length ? list.map(e=>{
+    const pace = e.m ? paceStr(e.m/(e.d/100))+' /100m' : '';
+    return `<div class="item">
+      <div class="main"><div class="t1">${e.d.toLocaleString()} m</div>
+      <div class="t2">${dateStr(e.t)}${e.m?' · '+fmt1(e.m)+' min · '+pace:''}</div></div>
+      <button class="del" onclick="delSwim(${e.t})">&times;</button>
+    </div>`;}).join('') : '<div class="empty">No swims logged yet</div>';
+}
+
+/* ---------------- lift ---------------- */
+const DAYS=['push','pull','legs'];
+const capW = s => s.charAt(0).toUpperCase()+s.slice(1);
+let pendingDay = null;
+function liftSession(create){
+  let s = S.lifts.find(x=>dayKey(x.t)===today());
+  if(!s && create){ s={t:Date.now(), day:curDay(), ex:[]}; S.lifts.push(s); }
+  return s;
+}
+function nextDay(){
+  const past=[...S.lifts].filter(x=>dayKey(x.t)!==today()).sort((a,b)=>b.t-a.t);
+  if(!past.length) return 'push';
+  return DAYS[(DAYS.indexOf(past[0].day)+1)%3];
+}
+function curDay(){
+  const s=S.lifts.find(x=>dayKey(x.t)===today());
+  return s ? s.day : (pendingDay || nextDay());
+}
+function setLiftDay(d){
+  const s=liftSession(false);
+  if(s){ s.day=d; save(); } else pendingDay=d;
+  renderLift(); renderHome();
+}
+function setLiftUnit(u){ S.liftUnit=u; save(); renderLift(); }
+function addSet(){
+  const n=$('exName').value.trim();
+  const w=parseFloat($('setW').value)||0;
+  const r=parseInt($('setR').value);
+  if(!n || !r || r<=0) return;
+  const s=liftSession(true);
+  let ex=s.ex.find(e=>e.n.toLowerCase()===n.toLowerCase());
+  if(!ex){ ex={n, sets:[]}; s.ex.push(ex); }
+  ex.sets.push({w, r, u:S.liftUnit});
+  $('setR').value=''; // keep exercise + weight filled for the next set
+  save(); renderLift(); renderHome();
+}
+function delSet(ei,si){
+  const s=liftSession(false); if(!s || !s.ex[ei]) return;
+  s.ex[ei].sets.splice(si,1);
+  if(!s.ex[ei].sets.length) s.ex.splice(ei,1);
+  save(); renderLift(); renderHome();
+}
+function delLiftSession(t){ S.lifts=S.lifts.filter(x=>x.t!==t); save(); renderLift(); renderHome(); }
+function setStr(s){ return (s.w ? fmt1(s.w)+'×' : '')+s.r; }
+function lastPerf(name){
+  const past=[...S.lifts].filter(x=>dayKey(x.t)!==today()).sort((a,b)=>b.t-a.t);
+  for(const s of past){
+    const ex=s.ex.find(e=>e.n.toLowerCase()===name.toLowerCase());
+    if(ex) return {when:dateStr(s.t), sets:ex.sets};
+  }
+  return null;
+}
+function liftHint(){
+  const n=$('exName').value.trim();
+  const p = n ? lastPerf(n) : null;
+  $('liftLast').textContent = p ? 'Last time ('+p.when+'): '+p.sets.map(setStr).join(', ') : '';
+}
+function renderLift(){
+  const d=curDay();
+  DAYS.forEach(x=>$('seg'+capW(x)).className = x===d?'on':'');
+  $('segLLb').className = S.liftUnit==='lb'?'on':'';
+  $('segLKg').className = S.liftUnit==='kg'?'on':'';
+  $('liftDayBig').textContent = capW(d)+' day';
+  const s=liftSession(false);
+  const nSets = s ? s.ex.reduce((a,e)=>a+e.sets.length,0) : 0;
+  $('liftCap').textContent = s ? s.ex.length+' exercise'+(s.ex.length!==1?'s':'')+' · '+nSets+' sets today'
+                               : 'suggested from your last session';
+
+  $('liftToday').innerHTML = (s && s.ex.length) ? s.ex.map((e,ei)=>`
+    <div class="item">
+      <div class="main"><div class="t1">${esc(e.n)}</div>
+      <div class="t2">${e.sets.map((st,si)=>`<span style="white-space:nowrap">${setStr(st)} ${st.u}<button class="del" style="font-size:15px;padding:0 2px 0 4px" onclick="delSet(${ei},${si})">&times;</button></span>`).join(' · ')}</div></div>
+    </div>`).join('') : '<div class="empty">No sets yet — pick your day and log the first one</div>';
+
+  const past=[...S.lifts].filter(x=>dayKey(x.t)!==today()).sort((a,b)=>b.t-a.t).slice(0,30);
+  $('liftHist').innerHTML = past.length ? past.map(x=>`
+    <div class="item">
+      <div class="main"><div class="t1">${capW(x.day)} · ${dateStr(x.t)}</div>
+      <div class="t2">${x.ex.map(e=>esc(e.n)+' '+e.sets.map(setStr).join(', ')).join('  ·  ')}</div></div>
+      <button class="del" onclick="delLiftSession(${x.t})">&times;</button>
+    </div>`).join('') : '<div class="empty">No past sessions yet</div>';
+
+  const names=new Set();
+  S.lifts.forEach(x=>x.ex.forEach(e=>names.add(e.n)));
+  $('exNames').innerHTML=[...names].map(n=>`<option value="${esc(n)}">`).join('');
+}
+
+/* ---------------- streak ---------------- */
+const MILES=[1,3,7,14,30,60,90,180,365];
+function freeDaysNow(){ return S.streak.start ? Math.floor((Date.now()-S.streak.start)/86400000) : null; }
+function startFree(){
+  const b = parseInt($('freeBack').value)||0;
+  S.streak.start = Date.now() - b*86400000;
+  $('freeBack').value='';
+  save(); renderFree(); renderHome();
+}
+function beatCraving(){ S.streak.cravings.push(Date.now()); save(); renderFree(); }
+function setFreeName(v){ S.streak.name=(v||'').trim()||'Nicotine'; save(); renderFree(); renderHome(); }
+function resetFree(){
+  if(!confirm('Reset to day 0? Slips happen — your best streak stays saved, and the count restarts right now.')) return;
+  const d = freeDaysNow()||0;
+  S.streak.best = Math.max(S.streak.best, d);
+  S.streak.start = Date.now();
+  save(); renderFree(); renderHome();
+}
+function renderFree(){
+  renderCreatine();
+  $('freeName').value = S.streak.name;
+  const d = freeDaysNow();
+  const on = d !== null;
+  $('freeStartCard').style.display = on?'none':'';
+  $('freeActiveCard').style.display = on?'':'none';
+  $('freeMileCard').style.display = on?'':'none';
+  $('freeResetRow').style.display = on?'flex':'none';
+  if(!on){
+    $('freeDays').textContent='—';
+    $('freeCap').textContent='start your counter below';
+    return;
+  }
+  $('freeDays').innerHTML = d+'<small> day'+(d!==1?'s':'')+'</small>';
+  const best = Math.max(S.streak.best, d);
+  $('freeCap').innerHTML = esc(S.streak.name)+'-free · best <b>'+best+' days</b>';
+  const c = S.streak.cravings.length;
+  $('freeCravings').textContent = c ? c+' craving'+(c!==1?'s':'')+' beaten — every one counts' : 'tap it whenever you ride one out';
+  const next = MILES.find(m=>m>d);
+  if(next){
+    const prev = [...MILES].reverse().find(m=>m<=d)||0;
+    $('freeMile').textContent = next+' days — '+(next-d)+' to go';
+    $('freeMileBar').style.width = Math.min((d-prev)/(next-prev)*100,100)+'%';
+  } else {
+    $('freeMile').textContent = 'A full year and beyond. Incredible.';
+    $('freeMileBar').style.width = '100%';
+  }
+}
+
+/* ---------------- creatine ---------------- */
+function creatineTaken(){ return S.creatine === today(); }
+function toggleCreatine(){
+  S.creatine = creatineTaken() ? null : today();
+  save(); renderFree(); renderHome();
+}
+function renderCreatine(){
+  const done = creatineTaken();
+  $('creatineBtn').className = 'creatine'+(done?' done':'');
+  $('creatineWord').textContent = done ? '✓ CREATINE' : 'CREATINE';
+  $('creatineLab').innerHTML = done ? 'Taken today<br>nice — see you tomorrow' : 'Daily reminder<br>tap when taken';
+}
+
+/* ---------------- home ---------------- */
+function renderHome(){
+  $('homeDate').textContent = new Date().toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'});
+  const tot = kcalOn(today());
+  $('hKcal').innerHTML = tot.toLocaleString()+'<small>kcal</small>';
+  $('hKcalBar').style.width = Math.min(tot/S.goal*100,100)+'%';
+  $('hKcalBar').style.background = tot>S.goal ? 'var(--danger)' : 'var(--kcal)';
+  const rem = S.goal-tot;
+  $('hKcalSub').textContent = rem>=0 ? rem.toLocaleString()+' left today' : Math.abs(rem).toLocaleString()+' over';
+
+  const wl = [...S.wt].sort((a,b)=>b.t-a.t);
+  if(wl.length){
+    $('hWt').innerHTML = fmt1(toUnit(wl[0]))+'<small>'+S.wtUnit+'</small>';
+    $('hWtSub').textContent = dateStr(wl[0].t);
+  } else { $('hWt').textContent='—'; $('hWtSub').textContent='tap to log'; }
+
+  const wk = startOfWeek();
+  const rd = S.runs.filter(e=>e.t>=wk).reduce((a,e)=>a+runDistIn(e),0);
+  $('hRun').innerHTML = fmt1(rd)+'<small>'+S.runUnit+'</small>';
+  $('hRunSub').textContent = 'this week';
+  const sd = S.swims.filter(e=>e.t>=wk).reduce((a,e)=>a+e.d,0);
+  $('hSwim').innerHTML = sd.toLocaleString()+'<small>m</small>';
+  $('hSwimSub').textContent = 'this week';
+
+  const ls = S.lifts.find(x=>dayKey(x.t)===today());
+  $('hLift').textContent = capW(curDay());
+  $('hLiftSub').textContent = ls ? ls.ex.reduce((a,e)=>a+e.sets.length,0)+' sets today' : 'up next';
+
+  const fd = freeDaysNow();
+  const cSt = creatineTaken() ? ' · creatine ✓' : ' · creatine!';
+  if(fd !== null){
+    $('hFree').innerHTML = fd+'<small>day'+(fd!==1?'s':'')+'</small>';
+    $('hFreeSub').textContent = S.streak.name.toLowerCase()+'-free'+cSt;
+  } else {
+    $('hFree').textContent='—';
+    $('hFreeSub').textContent='tap to start'+cSt;
+  }
+}
+
+/* ---------------- backup ---------------- */
+function exportData(){
+  const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'shym-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 1000);
+}
+function importData(ev){
+  const f = ev.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const d = JSON.parse(r.result);
+      S = Object.assign(S, d);
+      save(); renderAll();
+    }catch(e){ alert('That file could not be read as a Shym backup.'); }
+    ev.target.value = '';
+  };
+  r.readAsText(f);
+}
+
+function renderAll(){ renderLift(); renderFree(); renderHome(); renderKcal(); renderWt(); renderRun(); renderSwim(); }
+load();
+</script>
+</body>
+</html>
